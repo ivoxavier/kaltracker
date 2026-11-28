@@ -8,3 +8,24 @@ build/
 # QtCreator IDE
 CMakeLists.txt.*
 # ===================
+# ===================
+# Android || Android Studio
+android/.gradle/
+android/.idea/
+android/.kotlin/
+android/local.properties
+android/build/
+android/app/build/
+android/captures/
+android/.externalNativeBuild/
+android/.cxx/
+*.iml
+*.apk
+*.aab
+*.ap_
+*.dex
+*.jks
+*.keystore
+*.hprof
+.DS_Store
+# ===================
