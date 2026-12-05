@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kaltracker.ivoxavier\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-21 17:49+0000\n"
+"POT-Creation-Date: 2026-12-05 13:43+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -996,65 +996,81 @@ msgstr ""
 msgid " calories"
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:49
+#: ../ui/screens/ScanPage.qml:121
 msgid "No Internet"
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:49
+#: ../ui/screens/ScanPage.qml:121
 msgid "Not Found"
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:49
+#: ../ui/screens/ScanPage.qml:121
 msgid "Product Found"
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:50
+#: ../ui/screens/ScanPage.qml:122
 msgid "Manual search"
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:50
+#: ../ui/screens/ScanPage.qml:122
 msgid "Reading Bar Code..."
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:55
+#: ../ui/screens/ScanPage.qml:127
 msgid "Camera"
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:55
+#: ../ui/screens/ScanPage.qml:127
 msgid "Manual"
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:209 ../ui/screens/SetFoodPage.qml:119
+#: ../ui/screens/ScanPage.qml:313 ../ui/screens/SetFoodPage.qml:119
 msgid "Unknown Product Name"
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:218
+#: ../ui/screens/ScanPage.qml:322
 msgid "N/A"
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:235
+#: ../ui/screens/ScanPage.qml:350
+msgid "Values for %1g"
+msgstr ""
+
+#: ../ui/screens/ScanPage.qml:351
+msgid "Enter a valid weight in grams"
+msgstr ""
+
+#: ../ui/screens/ScanPage.qml:377
+msgid "Adjust grams (base: 100g)"
+msgstr ""
+
+#: ../ui/screens/ScanPage.qml:440
+msgid "Package (%1g)"
+msgstr ""
+
+#: ../ui/screens/ScanPage.qml:481
 msgid "Code: %1"
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:249
+#: ../ui/screens/ScanPage.qml:495
 msgid "Please check your internet connection and try again."
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:258
+#: ../ui/screens/ScanPage.qml:504
 msgid ""
 "Product not in OpenFoodFacts database.\n"
 "You can enter the details manually."
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:267
+#: ../ui/screens/ScanPage.qml:513
 msgid "Confirm & Next"
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:279
+#: ../ui/screens/ScanPage.qml:527
 msgid "Enter Manually"
 msgstr ""
 
-#: ../ui/screens/ScanPage.qml:292
+#: ../ui/screens/ScanPage.qml:540
 msgid "Scan Again / Cancel"
 msgstr ""
 
