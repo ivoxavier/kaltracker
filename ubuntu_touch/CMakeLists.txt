@@ -99,32 +99,19 @@ set(HEADERS
     "${REPOSITORY_DIR}models/ingestionmodel.h"
 )
 
-# Sets BUILD_VERSION: tag of the current git HEAD or devel build
-execute_process(
-  COMMAND git describe --tags --abbrev=0
-  OUTPUT_VARIABLE BUILD_VERSION_RAW
-  OUTPUT_STRIP_TRAILING_WHITESPACE
-  ERROR_QUIET
-  )
-  if(NOT BUILD_VERSION_RAW)
-     execute_process(
-      COMMAND git describe --tags --abbrev=0
-      OUTPUT_VARIABLE LAST_VERSION_RAW
-      OUTPUT_STRIP_TRAILING_WHITESPACE
-      ERROR_QUIET
-      )
-     execute_process(
-      COMMAND git rev-parse --short HEAD
-      OUTPUT_VARIABLE GIT_HASH
-      OUTPUT_STRIP_TRAILING_WHITESPACE
-      ERROR_QUIET
-     )
-     string(TIMESTAMP BUILD_VERSION_RAW "${LAST_VERSION_RAW}.%y%m%d%H%M%S" UTC)
-     message(STATUS "Development build. Git hash is: ${GIT_HASH}")
-endif(NOT BUILD_VERSION_RAW)
-string(SUBSTRING ${BUILD_VERSION_RAW} 1 -1 BUILD_VERSION)
-configure_file(git_tag.h.in ${CMAKE_CURRENT_BINARY_DIR}/git_tag.h)
-message(STATUS "Build version is: ${BUILD_VERSION}")
+# Sets BUILD_VERSION:
+if(DEFINED ENV{BUILD_VERSION} AND NOT "$ENV{BUILD_VERSION}" STREQUAL "")
+    string(REGEX REPLACE "^v" "" BUILD_VERSION "$ENV{BUILD_VERSION}")
+else()
+    message(FATAL_ERROR "BUILD_VERSION was not provided to the build environment.")
+endif()
+
+message(STATUS "Build version: ${BUILD_VERSION}")
+
+configure_file(
+    git_tag.h.in
+    "${CMAKE_CURRENT_BINARY_DIR}/git_tag.h"
+)
 
 configure_file(manifest.json.in ${CMAKE_CURRENT_BINARY_DIR}/manifest.json)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/manifest.json DESTINATION ${CMAKE_INSTALL_PREFIX})
