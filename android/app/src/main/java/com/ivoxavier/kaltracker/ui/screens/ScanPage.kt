@@ -8,7 +8,9 @@
 
 package com.ivoxavier.kaltracker.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,9 +19,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
@@ -30,7 +36,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -40,9 +49,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,7 +66,9 @@ import com.ivoxavier.kaltracker.ui.theme.LocalAppStyle
 import com.ivoxavier.kaltracker.ui.theme.LomiriColors
 import com.ivoxavier.kaltracker.ui.viewmodel.MainViewModel
 import com.ivoxavier.kaltracker.ui.viewmodel.ScanViewModel
-import kotlin.math.roundToInt
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.round
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -134,11 +148,12 @@ fun ScanPage(
                 // Result view
                 Column(
                     modifier = Modifier
-                        .align(Alignment.Center)
-                        .fillMaxWidth()
-                        .padding(horizontal = 28.dp),
+                        .fillMaxSize()
+                        .imePadding()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
                 ) {
                     if (state.isLoading) {
                         CircularProgressIndicator(color = style.confirmButtonColor)
@@ -146,10 +161,11 @@ fun ScanPage(
                         val productImageUrl = state.foundProduct?.image_url.orEmpty()
                         val productQuantity = state.foundProduct?.quantity.orEmpty()
                         val ingestion = logicalFields.ingestion
+                        val packageGrams = state.parsedPackageGrams
 
                         Box(
                             modifier = Modifier
-                                .size(160.dp)
+                                .size(140.dp)
                                 .then(
                                     if (productImageUrl.isNotEmpty()) {
                                         Modifier.border(1.dp, LomiriColors.ash, RoundedCornerShape(10.dp))
@@ -170,7 +186,7 @@ fun ScanPage(
                                 SvgAssetIcon(
                                     assetFileName = "apple-fruit-svgrepo-com.svg",
                                     contentDescription = null,
-                                    modifier = Modifier.size(110.dp)
+                                    modifier = Modifier.size(96.dp)
                                 )
                             }
                         }
@@ -178,7 +194,7 @@ fun ScanPage(
                         Text(
                             text = ingestion.product_name.ifBlank { "Unknown Product Name" },
                             fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp,
+                            fontSize = 21.sp,
                             color = style.labelColor,
                             textAlign = TextAlign.Center
                         )
@@ -193,9 +209,150 @@ fun ScanPage(
                             horizontalArrangement = Arrangement.spacedBy(20.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("🔥 ${ingestion.cal} kcal", color = style.labelColor)
-                            Text("🥩 ${ingestion.protein.roundToInt()}g", color = style.labelColor)
-                            Text("🌾 ${ingestion.carbo.roundToInt()}g", color = style.labelColor)
+                            Text(
+                                text = "🔥 ${ingestion.cal} kcal",
+                                fontWeight = FontWeight.SemiBold,
+                                color = style.labelColor
+                            )
+                            Text(
+                                text = "🥩 ${formatMacroDisplay(ingestion.protein)}g",
+                                color = style.labelColor
+                            )
+                            Text(
+                                text = "🌾 ${formatMacroDisplay(ingestion.carbo)}g",
+                                color = style.labelColor
+                            )
+                        }
+
+                        Text(
+                            text = if (state.isGramsValid) {
+                                "Values for ${ScanViewModel.formatGramsValue(state.currentGrams)}g"
+                            } else {
+                                "Enter a valid weight in grams"
+                            },
+                            color = if (state.isGramsValid) style.secondaryLabelColor else style.errorLabelColor,
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
+                        )
+
+                        // Adjust Grams Card
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = style.shapeColor,
+                            shadowElevation = 2.dp
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = "Adjust grams (base: 100g)",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = style.secondaryLabelColor
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    OutlinedTextField(
+                                        value = state.gramsInput,
+                                        onValueChange = { input ->
+                                            scanViewModel.updateGramsInput(input) { product, grams ->
+                                                mainViewModel.selectScannedProduct(product, grams)
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        placeholder = {
+                                            Text(
+                                                text = "100",
+                                                modifier = Modifier.fillMaxWidth(),
+                                                textAlign = TextAlign.Center
+                                            )
+                                        },
+                                        singleLine = true,
+                                        textStyle = LocalTextStyle.current.copy(
+                                            textAlign = TextAlign.Center,
+                                            fontSize = 17.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = style.labelColor
+                                        ),
+                                        shape = RoundedCornerShape(12.dp),
+                                        keyboardOptions = KeyboardOptions(
+                                            keyboardType = KeyboardType.Decimal,
+                                            imeAction = ImeAction.Done
+                                        )
+                                    )
+
+                                    Text(
+                                        text = "g",
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = style.labelColor
+                                    )
+                                }
+
+                                if (packageGrams != null && abs(packageGrams - 100.0) > 0.01) {
+                                    val isPackageActive = state.isGramsValid && abs(state.currentGrams - packageGrams) < 0.05
+                                    val isBaseActive = state.isGramsValid && abs(state.currentGrams - 100.0) < 0.05
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(40.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(
+                                                    if (isPackageActive) style.confirmButtonColor else style.textInputShapeColor
+                                                )
+                                                .clickable {
+                                                    scanViewModel.applyGramsPreset(packageGrams) { product, grams ->
+                                                        mainViewModel.selectScannedProduct(product, grams)
+                                                    }
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = "Package (${ScanViewModel.formatGramsValue(packageGrams)}g)",
+                                                fontSize = 13.sp,
+                                                fontWeight = if (isPackageActive) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (isPackageActive) Color.White else style.labelColor
+                                            )
+                                        }
+
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(40.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(
+                                                    if (isBaseActive) style.confirmButtonColor else style.textInputShapeColor
+                                                )
+                                                .clickable {
+                                                    scanViewModel.applyGramsPreset(100.0) { product, grams ->
+                                                        mainViewModel.selectScannedProduct(product, grams)
+                                                    }
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = "100g",
+                                                fontSize = 13.sp,
+                                                fontWeight = if (isBaseActive) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (isBaseActive) Color.White else style.labelColor
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                         Text(
@@ -221,7 +378,7 @@ fun ScanPage(
                         )
                     }
 
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(6.dp))
 
                     if (!state.noInternet && !state.isCodeEmpty && !state.isLoading) {
                         Button(
@@ -229,6 +386,7 @@ fun ScanPage(
                                 scanViewModel.resetScanner()
                                 onConfirmNavigateSetFood()
                             },
+                            enabled = state.isGramsValid,
                             modifier = Modifier.fillMaxWidth(0.85f),
                             colors = ButtonDefaults.buttonColors(containerColor = LomiriColors.green)
                         ) {
@@ -260,5 +418,14 @@ fun ScanPage(
                 }
             }
         }
+    }
+}
+
+private fun formatMacroDisplay(value: Double): String {
+    if (!value.isFinite() || value <= 0.0) return "0"
+    return if (abs(value - round(value)) < 0.05) {
+        round(value).toInt().toString()
+    } else {
+        String.format(Locale.US, "%.1f", value)
     }
 }

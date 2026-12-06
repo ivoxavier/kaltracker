@@ -1182,3 +1182,19 @@ msgstr "Total de itens selecionados %1"
 #: ../qml/QuickListFoodsPage.qml:144
 msgid " calories"
 msgstr " calorias"
+
+#: ../ui/screens/ScanPage.qml
+msgid "Adjust grams (base: 100g)"
+msgstr "Ajustar gramas (base: 100g)"
+
+#: ../ui/screens/ScanPage.qml
+msgid "Values for %1g"
+msgstr "Valores para %1g"
+
+#: ../ui/screens/ScanPage.qml
+msgid "Enter a valid weight in grams"
+msgstr "Introduza um peso válido em gramas"
+
+#: ../ui/screens/ScanPage.qml
+msgid "Package (%1g)"
+msgstr "Embalagem (%1g)"

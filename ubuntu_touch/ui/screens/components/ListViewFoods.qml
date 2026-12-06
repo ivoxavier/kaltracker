@@ -129,11 +129,17 @@ ListView{
                     list_view_foods.selectionCount = 0
                 }
                 logical_fields.ingestion.product_name = product_name
+                logical_fields.ingestion.brands = ""
+                logical_fields.ingestion.image_url = ""
+                logical_fields.ingestion.quantity = ""
                 logical_fields.ingestion.cal = energy_kcal_100g
                 logical_fields.ingestion.carbo = carbohydrates_100g
                 logical_fields.ingestion.fat = fat_100g
                 logical_fields.ingestion.protein = proteins_100g
                 logical_fields.ingestion.nutriscore = nutriscore_grade
+                logical_fields.ingestion.nova_groups = "0"
+                logical_fields.ingestion.quantity_portions = 1
+                logical_fields.ingestion.size_portions = 1
                 page_stack.push(set_food_page)
             }
             onPressAndHold: selectMode = !selectMode, multi_selection_time.start()

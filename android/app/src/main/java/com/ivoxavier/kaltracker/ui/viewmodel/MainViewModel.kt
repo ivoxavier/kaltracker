@@ -31,6 +31,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.round
+import kotlin.math.roundToInt
 
 class MainViewModel(val container: AppContainer) : ViewModel() {
 
@@ -209,22 +213,34 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun selectScannedProduct(product: ProductData) {
+    fun selectScannedProduct(product: ProductData, grams: Double = 100.0) {
+        val validGrams = if (grams.isFinite() && grams > 0.0 && grams <= 100000.0) grams else 0.0
+        val factor = validGrams / 100.0
+        val formattedGrams = if (validGrams > 0.0) {
+            if (abs(validGrams - round(validGrams)) < 0.05) {
+                round(validGrams).toInt().toString()
+            } else {
+                String.format(Locale.US, "%.1f", validGrams)
+            }
+        } else {
+            ""
+        }
+
         _logicalFields.update { current ->
             current.copy(
                 ingestion = current.ingestion.copy(
                     product_name = product.product_name,
                     brands = product.brands,
                     image_url = product.image_url,
-                    quantity = product.quantity,
+                    quantity = if (formattedGrams.isNotEmpty()) "$formattedGrams g" else product.quantity,
                     nutriscore = product.nutriscore.lowercase().ifBlank { "a" },
                     nova_groups = product.nova_groups.ifBlank { "0" },
-                    cal = product.cal.toInt(),
-                    fat = product.fat,
-                    protein = product.protein,
-                    carbo = product.carbo,
-                    fiber = product.fiber,
-                    salt = product.salt,
+                    cal = (product.cal * factor).roundToInt(),
+                    fat = round(product.fat * factor * 10.0) / 10.0,
+                    protein = round(product.protein * factor * 10.0) / 10.0,
+                    carbo = round(product.carbo * factor * 10.0) / 10.0,
+                    fiber = round(product.fiber * factor * 10.0) / 10.0,
+                    salt = round(product.salt * factor * 10.0) / 10.0,
                     quantity_portions = 1,
                     size_portions = 1.0
                 )
