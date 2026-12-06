@@ -105,7 +105,6 @@ fun MainView(
     val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModel.factory(container))
     val profileViewModel: UserProfileConfigViewModel = viewModel(factory = UserProfileConfigViewModel.factory(container))
     val foodFlowViewModel: FoodFlowViewModel = viewModel(factory = FoodFlowViewModel.factory(container))
-    val scanViewModel: ScanViewModel = viewModel(factory = ScanViewModel.factory(container))
     val dataAnalysisViewModel: DataAnalysisViewModel = viewModel(factory = DataAnalysisViewModel.factory(container))
     val manageDataViewModel: ManageDataViewModel = viewModel(factory = ManageDataViewModel.factory(container))
     val chatSupportViewModel: ChatSupportViewModel = viewModel(factory = ChatSupportViewModel.factory(container))
@@ -218,13 +217,16 @@ fun MainView(
             }
 
             composable(Routes.SCAN_PAGE) {
+                val scanViewModel: ScanViewModel = viewModel(factory = ScanViewModel.factory(container))
                 ScanPage(
                     mainViewModel = mainViewModel,
                     scanViewModel = scanViewModel,
                     onBack = { navController.popBackStack() },
                     onConfirmNavigateSetFood = {
-                        navController.popBackStack()
-                        navController.navigate(Routes.SET_FOOD_PAGE)
+                        navController.navigate(Routes.SET_FOOD_PAGE) {
+                            popUpTo(Routes.SCAN_PAGE) { inclusive = true }
+                            launchSingleTop = true
+                        }
                     }
                 )
             }

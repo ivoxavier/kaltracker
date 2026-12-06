@@ -47,6 +47,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,6 +84,7 @@ fun ScanPage(
     val style = LocalAppStyle.current
     val state by scanViewModel.uiState.collectAsState()
     val logicalFields by mainViewModel.logicalFields.collectAsState()
+    var isNavigatingAway by remember { mutableStateOf(false) }
 
     val headerTitle = if (state.showResult) {
         when {
@@ -98,7 +102,12 @@ fun ScanPage(
             TopAppBar(
                 title = { Text(headerTitle, color = style.labelColor, fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = {
+                        if (!isNavigatingAway) {
+                            isNavigatingAway = true
+                            onBack()
+                        }
+                    }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = style.labelColor)
                     }
                 },
@@ -125,11 +134,13 @@ fun ScanPage(
             if (!state.showResult) {
                 if (state.currentTab == 0) {
                     BarCodeReader(
-                        isReading = !state.showResult && state.currentTab == 0,
+                        isReading = !state.showResult && state.currentTab == 0 && !isNavigatingAway,
                         errorMessage = state.scannerError,
                         onBarcodeScanned = { code ->
-                            scanViewModel.processBarcode(code) { product ->
-                                mainViewModel.selectScannedProduct(product)
+                            if (!isNavigatingAway) {
+                                scanViewModel.processBarcode(code) { product ->
+                                    mainViewModel.selectScannedProduct(product)
+                                }
                             }
                         },
                         onScannerError = { scanViewModel.setScannerError(it) },
@@ -383,10 +394,12 @@ fun ScanPage(
                     if (!state.noInternet && !state.isCodeEmpty && !state.isLoading) {
                         Button(
                             onClick = {
-                                scanViewModel.resetScanner()
-                                onConfirmNavigateSetFood()
+                                if (!isNavigatingAway) {
+                                    isNavigatingAway = true
+                                    onConfirmNavigateSetFood()
+                                }
                             },
-                            enabled = state.isGramsValid,
+                            enabled = state.isGramsValid && !isNavigatingAway,
                             modifier = Modifier.fillMaxWidth(0.85f),
                             colors = ButtonDefaults.buttonColors(containerColor = LomiriColors.green)
                         ) {
@@ -397,9 +410,12 @@ fun ScanPage(
                     if (state.isCodeEmpty || state.noInternet) {
                         Button(
                             onClick = {
-                                scanViewModel.resetScanner()
-                                onBack()
+                                if (!isNavigatingAway) {
+                                    isNavigatingAway = true
+                                    onBack()
+                                }
                             },
+                            enabled = !isNavigatingAway,
                             modifier = Modifier.fillMaxWidth(0.85f),
                             colors = ButtonDefaults.buttonColors(containerColor = style.actionButtonColor)
                         ) {

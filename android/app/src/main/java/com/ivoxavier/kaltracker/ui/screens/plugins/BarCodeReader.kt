@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -61,9 +65,13 @@ fun BarCodeReader(
 ) {
     val style = LocalAppStyle.current
     val context = LocalContext.current
-    var hasAutoLaunched by remember { mutableStateOf(false) }
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    var hasAutoLaunched by rememberSaveable { mutableStateOf(false) }
+    var isScanning by remember { mutableStateOf(false) }
 
     fun startGoogleCodeScanner() {
+        if (isScanning) return
+        isScanning = true
         onScannerError(null)
         try {
             val options = GmsBarcodeScannerOptions.Builder()
@@ -82,6 +90,7 @@ fun BarCodeReader(
             val scanner = GmsBarcodeScanning.getClient(context, options)
             scanner.startScan()
                 .addOnSuccessListener { barcode ->
+                    isScanning = false
                     val raw = barcode.rawValue
                     if (!raw.isNullOrBlank()) {
                         onBarcodeScanned(raw)
@@ -90,22 +99,25 @@ fun BarCodeReader(
                     }
                 }
                 .addOnCanceledListener {
+                    isScanning = false
                     // User dismissed Google Code Scanner; keep scanner screen ready to re-launch
                 }
                 .addOnFailureListener { e ->
+                    isScanning = false
                     onScannerError(e.localizedMessage ?: "Google Code Scanner unavailable. Use manual search.")
                 }
         } catch (e: Exception) {
+            isScanning = false
             onScannerError(e.localizedMessage ?: "Google Code Scanner unavailable. Use manual search.")
         }
     }
 
-    LaunchedEffect(isReading) {
-        if (isReading && !hasAutoLaunched) {
+    LaunchedEffect(isReading, lifecycleState) {
+        if (!isReading) {
+            hasAutoLaunched = false
+        } else if (!hasAutoLaunched && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)) {
             hasAutoLaunched = true
             startGoogleCodeScanner()
-        } else if (!isReading) {
-            hasAutoLaunched = false
         }
     }
 
