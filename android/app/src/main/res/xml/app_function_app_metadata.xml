@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AppFunctionAppMetadata
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:displayDescription="@string/app_function_display_description"
+    app:instructions="KalTracker is a personal nutrition, calorie, water, weight, and health tracker. Use getDailyNutritionSummary to inspect daily calories, macros, meal breakdown, and hydration. Use searchUserFoods before logSavedUserFood to locate saved food IDs, and call getIngestions or getNotes before deleting entries by ID. Meal types use integer codes: 0 = Breakfast, 1 = Lunch, 2 = Dinner, 3 = Snacks. Omitted dates default to today." />

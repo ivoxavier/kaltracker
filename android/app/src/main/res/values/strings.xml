@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">KalTracker</string>
+    <string name="app_function_display_description">Track calories, meals, macros, water intake, weight, blood pressure, and nutrition notes in KalTracker.</string>
 </resources>

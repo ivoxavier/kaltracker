@@ -18,6 +18,10 @@ class NotesRepository(
 ) {
 
     fun saveNote(note: String, date: String): Boolean {
+        return saveNoteReturningId(note, date) != -1L
+    }
+
+    fun saveNoteReturningId(note: String, date: String): Long {
         return try {
             val db = localStorage.localstorage()
             val values = ContentValues().apply {
@@ -25,10 +29,10 @@ class NotesRepository(
                 put("note", note)
                 put("date", date)
             }
-            db.insert("notes", null, values) != -1L
+            db.insert("notes", null, values)
         } catch (e: Exception) {
             Log.w(TAG, "NotesRepository: Failed to save note", e)
-            false
+            -1L
         }
     }
 
@@ -36,6 +40,15 @@ class NotesRepository(
         return try {
             localStorage.localstorage().delete("notes", "id = ?", arrayOf(id.toString()))
             true
+        } catch (e: Exception) {
+            Log.w(TAG, "NotesRepository: Failed to delete note", e)
+            false
+        }
+    }
+
+    fun deleteNoteIfExists(id: Int): Boolean {
+        return try {
+            localStorage.localstorage().delete("notes", "id = ?", arrayOf(id.toString())) > 0
         } catch (e: Exception) {
             Log.w(TAG, "NotesRepository: Failed to delete note", e)
             false

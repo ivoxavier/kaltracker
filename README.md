@@ -84,7 +84,7 @@ clickable ide
 
 **Prerequisites:**
 
-- **Android SDK** (`compileSdk 36`, `targetSdk 36`, `minSdk 26`)
+- **Android SDK** (`compileSdk 37`, `targetSdk 36`, `minSdk 26`)
 - **JDK 17+** (Gradle daemon toolchain uses JVM 21, configured in `android/gradle/gradle-daemon-jvm.properties`)
 
 #### 1. Configure the Android SDK location
@@ -159,7 +159,7 @@ cd android
   ANDROID_HOME="$HOME/Library/Android/sdk" ./android/gradlew -p android assembleDebug
   ```
 
-- The app version (`versionName` and `versionCode`) is automatically derived from the latest Git tag (defaulting to `1.15.0` if unavailable).
+- The app version (`versionName` and `versionCode`) is derived from `BUILD_VERSION` or the latest Git tag (with a minimum of `1.16.1`).
 - `assembleRelease` produces an unsigned APK unless a signing configuration is provided in `android/app/build.gradle.kts`.
 
 ---
