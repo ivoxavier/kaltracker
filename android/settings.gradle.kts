@@ -22,3 +22,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "KalTracker"
 include(":app")
+include(":wear-sync")
+include(":wear")

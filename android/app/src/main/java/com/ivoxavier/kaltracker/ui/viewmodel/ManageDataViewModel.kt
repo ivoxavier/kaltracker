@@ -143,6 +143,7 @@ class ManageDataViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             container.ingestionRepository.deleteUserFood(id)
             _userFoods.value = _userFoods.value.filterNot { it.id == id }
+            container.wearSyncManager.syncSnapshotToWatch()
         }
     }
 

@@ -20,6 +20,7 @@ import com.ivoxavier.kaltracker.ui.screens.logicalFields.LogicalFields
 import com.ivoxavier.kaltracker.ui.screens.logicalFields.MetricsFields
 import com.ivoxavier.kaltracker.ui.screens.logicalFields.PlanFields
 import com.ivoxavier.kaltracker.ui.screens.logicalFields.UserProfileFields
+import com.ivoxavier.kaltracker.wear.WearSyncEvents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -56,6 +57,15 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
     init {
         checkInitialUser()
         observeStreams()
+        observeWearSyncUpdates()
+    }
+
+    private fun observeWearSyncUpdates() {
+        viewModelScope.launch {
+            WearSyncEvents.databaseUpdated.collect {
+                initDB()
+            }
+        }
     }
 
     private fun checkInitialUser() {
@@ -82,6 +92,7 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
                 }
                 _hasUserProfile.value = true
                 updateDashboardData()
+                container.wearSyncManager.drainPendingItemsAndSync(forceSnapshot = true)
             } else {
                 _hasUserProfile.value = false
             }
@@ -158,6 +169,8 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
                     )
                 )
             }
+
+            container.wearSyncManager.syncSnapshotToWatch()
         }
     }
 

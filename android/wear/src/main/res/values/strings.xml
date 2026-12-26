@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KalTracker</string>
+    <string name="tile_label">KalTracker</string>
+    <string name="tile_description">Check today\'s calories and log food or water to KalTracker.</string>
+</resources>

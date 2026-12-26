@@ -109,6 +109,10 @@ dependencies {
     implementation(libs.google.code.scanner)
     implementation(libs.google.play.services.base)
 
+    // Wear OS Data Layer sync
+    implementation(project(":wear-sync"))
+    implementation(libs.google.play.services.wearable)
+
     // Coil + SVG support for Ubuntu Touch SVG icons & OpenFoodFacts product images
     implementation(libs.coil.compose)
     implementation(libs.coil.svg)
