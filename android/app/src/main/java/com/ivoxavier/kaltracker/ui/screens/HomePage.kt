@@ -62,6 +62,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.ivoxavier.kaltracker.ui.screens.components.AddNoteDialog
 import com.ivoxavier.kaltracker.ui.screens.components.CaloriesCircleChart
 import com.ivoxavier.kaltracker.ui.screens.components.DateNavigation
@@ -110,8 +112,11 @@ fun HomePage(
         label = "date_arrow"
     )
 
-    LaunchedEffect(Unit) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         mainViewModel.updateDashboardData()
+    }
+
+    LaunchedEffect(Unit) {
         mainViewModel.runAutoCleanIfNeeded { showAutoCleanPop = true }
         if (appSettings.is_chat_support_enabled) {
             chatSupportViewModel.refreshSession()

@@ -22,6 +22,10 @@ class IngestionRepository(
 ) {
 
     fun saveIngestion(ingestion: IngestionModel): Boolean {
+        return saveIngestionReturningId(ingestion) != -1L
+    }
+
+    fun saveIngestionReturningId(ingestion: IngestionModel): Long {
         return try {
             val db = localStorage.localstorage()
             val values = ContentValues().apply {
@@ -35,10 +39,10 @@ class IngestionRepository(
                 put("meal", ingestion.mealType)
                 put("date", ingestion.date)
             }
-            db.insert("ingestions", null, values) != -1L
+            db.insert("ingestions", null, values)
         } catch (e: Exception) {
             Log.w(TAG, "IngestionRepository: Failed to save ingestion", e)
-            false
+            -1L
         }
     }
 
@@ -102,6 +106,15 @@ class IngestionRepository(
         return try {
             localStorage.localstorage().delete("ingestions", "id = ?", arrayOf(id.toString()))
             true
+        } catch (e: Exception) {
+            Log.w(TAG, "IngestionRepository: Failed to delete ingestion", e)
+            false
+        }
+    }
+
+    fun deleteIngestionIfExists(id: Int): Boolean {
+        return try {
+            localStorage.localstorage().delete("ingestions", "id = ?", arrayOf(id.toString())) > 0
         } catch (e: Exception) {
             Log.w(TAG, "IngestionRepository: Failed to delete ingestion", e)
             false
@@ -225,6 +238,35 @@ class IngestionRepository(
             }
         } catch (e: Exception) {
             Log.w(TAG, "Failed to get meal ingestions", e)
+        }
+        return list
+    }
+
+    fun getIngestionsForDate(date: String): List<IngestionModel> {
+        val list = mutableListOf<IngestionModel>()
+        try {
+            localStorage.localstorage().rawQuery(
+                "SELECT id, name, nutriscore, cal, fat, carbo, protein, meal FROM ingestions WHERE date = ? ORDER BY meal ASC, id ASC",
+                arrayOf(date)
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    list.add(
+                        IngestionModel(
+                            id = cursor.getInt(cursor.getColumnIndexOrThrow("id")),
+                            name = cursor.getString(cursor.getColumnIndexOrThrow("name")) ?: "",
+                            nutriscore = cursor.getString(cursor.getColumnIndexOrThrow("nutriscore")) ?: "",
+                            calories = cursor.getInt(cursor.getColumnIndexOrThrow("cal")),
+                            fat = cursor.getDouble(cursor.getColumnIndexOrThrow("fat")),
+                            carbs = cursor.getDouble(cursor.getColumnIndexOrThrow("carbo")),
+                            protein = cursor.getDouble(cursor.getColumnIndexOrThrow("protein")),
+                            mealType = cursor.getInt(cursor.getColumnIndexOrThrow("meal")),
+                            date = date
+                        )
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to get ingestions for date", e)
         }
         return list
     }
@@ -380,6 +422,32 @@ class IngestionRepository(
             }
         } catch (e: Exception) {
             -1
+        }
+    }
+
+    fun getUserFoodById(id: Int): UserFoodModel? {
+        return try {
+            localStorage.localstorage().rawQuery(
+                "SELECT id, name, nutriscore, cal, fat, carbo, protein FROM user_foods_list WHERE id = ?",
+                arrayOf(id.toString())
+            ).use { cursor ->
+                if (cursor.moveToFirst()) {
+                    UserFoodModel(
+                        id = cursor.getInt(cursor.getColumnIndexOrThrow("id")),
+                        product_name = cursor.getString(cursor.getColumnIndexOrThrow("name")) ?: "",
+                        nutriscore_grade = cursor.getString(cursor.getColumnIndexOrThrow("nutriscore")) ?: "a",
+                        energy_kcal_100g = cursor.getInt(cursor.getColumnIndexOrThrow("cal")),
+                        fat_100g = cursor.getDouble(cursor.getColumnIndexOrThrow("fat")),
+                        carbohydrates_100g = cursor.getDouble(cursor.getColumnIndexOrThrow("carbo")),
+                        proteins_100g = cursor.getDouble(cursor.getColumnIndexOrThrow("protein"))
+                    )
+                } else {
+                    null
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "IngestionRepository: Failed to get user food by id", e)
+            null
         }
     }
 

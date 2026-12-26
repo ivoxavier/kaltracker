@@ -1,24 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-}
-
-fun resolveBuildVersion(): String {
-    return try {
-        val process = ProcessBuilder("git", "describe", "--tags", "--abbrev=0")
-            .directory(rootProject.projectDir.parentFile)
-            .redirectErrorStream(true)
-            .start()
-        val output = process.inputStream.bufferedReader().readText().trim()
-        val exitCode = process.waitFor()
-        if (exitCode == 0 && output.isNotEmpty()) {
-            output.removePrefix("v").removePrefix("V")
-        } else {
-            "1.15.0"
-        }
-    } catch (_: Exception) {
-        "1.15.0"
-    }
+    alias(libs.plugins.ksp)
 }
 
 fun computeVersionCode(version: String): Int {
@@ -30,11 +13,39 @@ fun computeVersionCode(version: String): Int {
     return (major * 10000) + (minor * 100) + patch
 }
 
+fun resolveBuildVersion(): String {
+    val minVersion = "1.16.1"
+    val envVersion = System.getenv("BUILD_VERSION")?.trim()?.removePrefix("v")?.removePrefix("V")
+    if (!envVersion.isNullOrEmpty()) {
+        return envVersion
+    }
+    val gitTagVersion = try {
+        val process = ProcessBuilder("git", "describe", "--tags", "--abbrev=0")
+            .directory(rootProject.projectDir.parentFile)
+            .redirectErrorStream(true)
+            .start()
+        val output = process.inputStream.bufferedReader().readText().trim()
+        val exitCode = process.waitFor()
+        if (exitCode == 0 && output.isNotEmpty()) {
+            output.removePrefix("v").removePrefix("V")
+        } else {
+            minVersion
+        }
+    } catch (_: Exception) {
+        minVersion
+    }
+    return if (computeVersionCode(gitTagVersion) >= computeVersionCode(minVersion)) {
+        gitTagVersion
+    } else {
+        minVersion
+    }
+}
+
 val buildVersion = resolveBuildVersion()
 
 android {
     namespace = "com.ivoxavier.kaltracker"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.ivoxavier.kaltracker"
@@ -105,6 +116,10 @@ dependencies {
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
+
+    // Jetpack AppFunctions
+    implementation(libs.androidx.appfunctions)
+    ksp(libs.androidx.appfunctions.compiler)
 
     debugImplementation(libs.androidx.ui.tooling)
 }
