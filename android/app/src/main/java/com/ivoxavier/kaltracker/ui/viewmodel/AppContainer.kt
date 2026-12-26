@@ -22,6 +22,7 @@ import com.ivoxavier.kaltracker.repository.services.remote.aiagent.AskYourAgent
 import com.ivoxavier.kaltracker.repository.services.remote.chatsupport.ChatSupport
 import com.ivoxavier.kaltracker.repository.services.remote.openfoodfacts.OpenFoodFactsService
 import com.ivoxavier.kaltracker.ui.screens.pushNotifications.PushNotifications
+import com.ivoxavier.kaltracker.wear.PhoneWearSyncManager
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -41,4 +42,11 @@ class AppContainer(context: Context) {
     val askYourAgent: AskYourAgent = AskYourAgent()
     val chatSupport: ChatSupport = ChatSupport(appContext, appSettings)
     val pushNotifications: PushNotifications = PushNotifications(appContext)
+    val wearSyncManager: PhoneWearSyncManager = PhoneWearSyncManager(
+        context = appContext,
+        appSettings = appSettings,
+        ingestionRepository = ingestionRepository,
+        userRepository = userRepository,
+        dataAnalysisRepository = dataAnalysisRepository
+    )
 }

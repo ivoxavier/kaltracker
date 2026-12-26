@@ -153,6 +153,7 @@ class KalTrackerAppFunctionHandler(
         val savedItem = model.copy(id = insertedId.toInt()).toFoodIngestionItem(targetDate)
         val consumed = repo.getTotalCalConsumed(formattedDate)
         val remaining = repo.getTotalCalRemaining(formattedDate)
+        container.wearSyncManager.syncSnapshotToWatch()
 
         LogFoodResult(
             savedIngestion = savedItem,
@@ -170,6 +171,7 @@ class KalTrackerAppFunctionHandler(
         if (!deleted) {
             throw AppFunctionElementNotFoundException("No food ingestion found with id=$ingestionId.")
         }
+        container.wearSyncManager.syncSnapshotToWatch()
         true
     }
 
@@ -232,6 +234,7 @@ class KalTrackerAppFunctionHandler(
         if (insertedId == -1L) {
             throw AppFunctionAppUnknownException("Failed to log saved user food in KalTracker database.")
         }
+        container.wearSyncManager.syncSnapshotToWatch()
 
         LogFoodResult(
             savedIngestion = model.copy(id = insertedId.toInt()).toFoodIngestionItem(targetDate),
@@ -292,6 +295,7 @@ class KalTrackerAppFunctionHandler(
             }
 
             val totalCups = analysisRepo.getCups(formattedDate)
+            container.wearSyncManager.syncSnapshotToWatch()
             val settings = container.appSettings.currentSettings()
             val weight = userRepo.getUser()?.weight?.takeIf { it > 0.0 } ?: settings.water_weight_calc
             val recommendedLiters = if (weight > 0.0) round1(userRepo.calculateWaterLiters(weight)) else 0.0
