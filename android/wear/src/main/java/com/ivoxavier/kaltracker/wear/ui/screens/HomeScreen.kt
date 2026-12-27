@@ -8,7 +8,6 @@
 
 package com.ivoxavier.kaltracker.wear.ui.screens
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,17 +19,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.RestaurantMenu
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -38,56 +32,42 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.wear.compose.foundation.lazy.AutoCenteringParams
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
-import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.CompactChip
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.PositionIndicator
-import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
-import androidx.wear.compose.material.Vignette
-import androidx.wear.compose.material.VignettePosition
-import androidx.wear.compose.material.scrollAway
+import com.ivoxavier.kaltracker.wear.R
+import com.ivoxavier.kaltracker.wear.ui.WatchHomeUiState
 import com.ivoxavier.kaltracker.wear.ui.WatchPalette
-import com.ivoxavier.kaltracker.wear.ui.WatchUiState
 import kotlin.math.roundToInt
+
+private val MacroPillShape = RoundedCornerShape(10.dp)
 
 @Composable
 fun HomeScreen(
-    uiState: WatchUiState,
+    uiState: WatchHomeUiState,
     onOpenSavedFoods: () -> Unit,
     onOpenQuickAdd: () -> Unit,
     onAddWater: () -> Unit,
     onRequestSync: () -> Unit
 ) {
-    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    val listState = rememberLazyListState()
     val haptic = LocalHapticFeedback.current
     val summary = uiState.summary
 
-    Scaffold(
-        timeText = { TimeText(modifier = Modifier.scrollAway(listState)) },
-        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
-        positionIndicator = { PositionIndicator(scalingLazyListState = listState) }
-    ) {
-        ScalingLazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = listState,
-            autoCentering = AutoCenteringParams(itemIndex = 0),
-            rotaryScrollableBehavior = RotaryScrollableDefaults.behavior(scrollableState = listState),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+    WatchScreenScaffold(listState = listState) {
+        WatchLazyColumn(
+            listState = listState,
+            verticalSpacing = 6.dp
         ) {
-            item {
+            item(key = "summary_ring", contentType = "summary_ring") {
                 CalorieRingSummary(
                     consumed = summary.caloriesConsumed,
                     remaining = summary.caloriesRemaining,
@@ -98,7 +78,7 @@ fun HomeScreen(
                 )
             }
 
-            item {
+            item(key = "my_foods", contentType = "action_chip") {
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onOpenSavedFoods,
@@ -111,10 +91,10 @@ fun HomeScreen(
                     },
                     secondaryLabel = {
                         Text(
-                            text = if (uiState.savedFoods.isEmpty()) {
+                            text = if (uiState.savedFoodsCount == 0) {
                                 "Sync list from phone"
                             } else {
-                                "${uiState.savedFoods.size} saved"
+                                "${uiState.savedFoodsCount} saved"
                             },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -122,7 +102,7 @@ fun HomeScreen(
                     },
                     icon = {
                         Icon(
-                            imageVector = Icons.Default.RestaurantMenu,
+                            painter = painterResource(R.drawable.ic_tile_foods),
                             contentDescription = "My Foods",
                             modifier = Modifier.size(ChipDefaults.IconSize)
                         )
@@ -136,7 +116,7 @@ fun HomeScreen(
                 )
             }
 
-            item {
+            item(key = "quick_add", contentType = "action_chip") {
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onOpenQuickAdd,
@@ -156,7 +136,7 @@ fun HomeScreen(
                     },
                     icon = {
                         Icon(
-                            imageVector = Icons.Default.AddCircle,
+                            painter = painterResource(R.drawable.ic_wear_add_circle),
                             contentDescription = "Quick Add",
                             modifier = Modifier.size(ChipDefaults.IconSize)
                         )
@@ -170,7 +150,7 @@ fun HomeScreen(
                 )
             }
 
-            item {
+            item(key = "water", contentType = "action_chip") {
                 val recCups = summary.recommendedWaterCups.roundToInt().coerceAtLeast(1)
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
@@ -194,7 +174,7 @@ fun HomeScreen(
                     },
                     icon = {
                         Icon(
-                            imageVector = Icons.Default.WaterDrop,
+                            painter = painterResource(R.drawable.ic_tile_water),
                             contentDescription = "Add Water",
                             modifier = Modifier.size(ChipDefaults.IconSize)
                         )
@@ -208,7 +188,7 @@ fun HomeScreen(
                 )
             }
 
-            item {
+            item(key = "sync_status", contentType = "sync_chip") {
                 val statusLabel = when {
                     uiState.isSyncing -> "Syncing..."
                     uiState.pendingCount > 0 -> "${uiState.pendingCount} pending • Sync"
@@ -227,11 +207,13 @@ fun HomeScreen(
                     },
                     icon = {
                         Icon(
-                            imageVector = if (uiState.isPhoneConnected) {
-                                Icons.Default.Sync
-                            } else {
-                                Icons.Default.CloudOff
-                            },
+                            painter = painterResource(
+                                if (uiState.isPhoneConnected) {
+                                    R.drawable.ic_wear_sync
+                                } else {
+                                    R.drawable.ic_wear_cloud_off
+                                }
+                            ),
                             contentDescription = "Sync status",
                             modifier = Modifier.size(ChipDefaults.SmallIconSize)
                         )
@@ -279,39 +261,47 @@ private fun CalorieRingSummary(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 6.dp, bottom = 4.dp)
+            .padding(top = 2.dp, bottom = 4.dp)
     ) {
         Box(
             modifier = Modifier.size(112.dp),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val strokeWidth = 8.dp.toPx()
-                val inset = strokeWidth / 2f
-                val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-                val topLeft = Offset(inset, inset)
+            Spacer(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithCache {
+                        val strokeWidth = 8.dp.toPx()
+                        val inset = strokeWidth / 2f
+                        val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+                        val topLeft = Offset(inset, inset)
+                        val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                        val sweep = 260f * progress
 
-                drawArc(
-                    color = WatchPalette.Track,
-                    startAngle = 140f,
-                    sweepAngle = 260f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                )
-                if (progress > 0f) {
-                    drawArc(
-                        color = ringColor,
-                        startAngle = 140f,
-                        sweepAngle = 260f * progress,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    )
-                }
-            }
+                        onDrawBehind {
+                            drawArc(
+                                color = WatchPalette.Track,
+                                startAngle = 140f,
+                                sweepAngle = 260f,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = stroke
+                            )
+                            if (sweep > 0f) {
+                                drawArc(
+                                    color = ringColor,
+                                    startAngle = 140f,
+                                    sweepAngle = sweep,
+                                    useCenter = false,
+                                    topLeft = topLeft,
+                                    size = arcSize,
+                                    style = stroke
+                                )
+                            }
+                        }
+                    }
+            )
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -349,9 +339,9 @@ private fun CalorieRingSummary(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            MacroPill(label = "P", grams = proteinGrams, tint = WatchPalette.Protein)
-            MacroPill(label = "C", grams = carbsGrams, tint = WatchPalette.Carbs)
-            MacroPill(label = "F", grams = fatGrams, tint = WatchPalette.Fat)
+            MacroPill(label = "P", grams = proteinGrams.roundToInt(), tint = WatchPalette.Protein)
+            MacroPill(label = "C", grams = carbsGrams.roundToInt(), tint = WatchPalette.Carbs)
+            MacroPill(label = "F", grams = fatGrams.roundToInt(), tint = WatchPalette.Fat)
         }
     }
 }
@@ -359,13 +349,12 @@ private fun CalorieRingSummary(
 @Composable
 private fun MacroPill(
     label: String,
-    grams: Double,
+    grams: Int,
     tint: Color
 ) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(WatchPalette.Surface)
+            .background(WatchPalette.Surface, MacroPillShape)
             .padding(horizontal = 6.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -377,7 +366,7 @@ private fun MacroPill(
             color = tint
         )
         Text(
-            text = "${grams.roundToInt()}g",
+            text = "${grams}g",
             fontSize = 10.sp,
             color = WatchPalette.TextPrimary
         )

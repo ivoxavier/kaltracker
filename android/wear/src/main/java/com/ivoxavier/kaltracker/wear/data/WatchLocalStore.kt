@@ -84,14 +84,23 @@ data class WatchCachedState(
 
     fun effectiveSavedFoods(): List<WearUserFood> {
         val byLowerName = linkedMapOf<String, WearUserFood>()
-        for (food in savedFoods) {
-            byLowerName[food.name.trim().lowercase()] = food
-        }
+        val usedIds = HashSet<Int>(savedFoods.size + pendingIngestions.size)
         var syntheticId = -1
+
+        for (food in savedFoods) {
+            val uniqueFood = if (usedIds.add(food.id)) {
+                food
+            } else {
+                while (!usedIds.add(syntheticId)) syntheticId--
+                food.copy(id = syntheticId--)
+            }
+            byLowerName[uniqueFood.name.trim().lowercase()] = uniqueFood
+        }
         for (pending in pendingIngestions) {
             if (!pending.saveToUserFoods) continue
             val key = pending.name.trim().lowercase()
             if (key.isNotEmpty() && !byLowerName.containsKey(key)) {
+                while (!usedIds.add(syntheticId)) syntheticId--
                 byLowerName[key] = WearUserFood(
                     id = syntheticId--,
                     name = pending.name.trim(),
@@ -116,12 +125,14 @@ class WatchLocalStore private constructor(context: Context) {
 
     @Synchronized
     fun saveServerSummary(summary: WearDailySummary) {
+        if (_state.value.serverSummary == summary) return
         prefs.edit().putString(KEY_SUMMARY, gson.toJson(summary)).apply()
         _state.value = _state.value.copy(serverSummary = summary)
     }
 
     @Synchronized
     fun saveUserFoods(foods: List<WearUserFood>) {
+        if (_state.value.savedFoods == foods) return
         prefs.edit().putString(KEY_FOODS, gson.toJson(foods)).apply()
         _state.value = _state.value.copy(savedFoods = foods)
     }

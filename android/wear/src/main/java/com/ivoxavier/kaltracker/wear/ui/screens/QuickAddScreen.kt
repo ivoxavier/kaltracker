@@ -18,14 +18,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,40 +35,35 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.wear.compose.foundation.lazy.AutoCenteringParams
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
-import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material.Checkbox
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.ListHeader
-import androidx.wear.compose.material.PositionIndicator
-import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.ToggleChip
 import androidx.wear.compose.material.ToggleChipDefaults
-import androidx.wear.compose.material.Vignette
-import androidx.wear.compose.material.VignettePosition
-import androidx.wear.compose.material.scrollAway
 import androidx.wear.input.RemoteInputIntentHelper
+import com.ivoxavier.kaltracker.wear.R
 import com.ivoxavier.kaltracker.wear.ui.WatchPalette
 import com.ivoxavier.kaltracker.wearsync.WearMealTypes
 
 private const val KEY_FOOD_NAME = "quick_add_food_name"
 private const val KEY_FOOD_CALORIES = "quick_add_food_calories"
 
+private val CalorieCardShape = RoundedCornerShape(18.dp)
+private val CaloriePillShape = RoundedCornerShape(10.dp)
+
 @Composable
 fun QuickAddScreen(
     onConfirm: (name: String, calories: Int, mealType: Int, saveToMyFoods: Boolean) -> Unit
 ) {
-    val listState = rememberScalingLazyListState()
+    val listState = rememberLazyListState()
     val haptic = LocalHapticFeedback.current
 
     var foodName by remember { mutableStateOf("") }
@@ -111,20 +103,12 @@ fun QuickAddScreen(
 
     val canSave = foodName.trim().isNotEmpty() && calories > 0
 
-    Scaffold(
-        timeText = { TimeText(modifier = Modifier.scrollAway(listState)) },
-        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
-        positionIndicator = { PositionIndicator(scalingLazyListState = listState) }
-    ) {
-        ScalingLazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = listState,
-            autoCentering = AutoCenteringParams(itemIndex = 0),
-            rotaryScrollableBehavior = RotaryScrollableDefaults.behavior(scrollableState = listState),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+    WatchScreenScaffold(listState = listState) {
+        WatchLazyColumn(
+            listState = listState,
+            verticalSpacing = 6.dp
         ) {
-            item {
+            item(key = "header", contentType = "header") {
                 ListHeader {
                     Text(
                         text = "Quick Add",
@@ -134,7 +118,7 @@ fun QuickAddScreen(
                 }
             }
 
-            item {
+            item(key = "food_name", contentType = "chip") {
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
@@ -163,7 +147,7 @@ fun QuickAddScreen(
                     },
                     icon = {
                         Icon(
-                            imageVector = Icons.Default.Mic,
+                            painter = painterResource(R.drawable.ic_wear_mic),
                             contentDescription = "Dictate food name",
                             modifier = Modifier.size(ChipDefaults.IconSize)
                         )
@@ -177,19 +161,18 @@ fun QuickAddScreen(
                 )
             }
 
-            item {
+            item(key = "calories_card", contentType = "calories_card") {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(WatchPalette.Surface)
+                        .background(WatchPalette.Surface, CalorieCardShape)
                         .padding(horizontal = 8.dp, vertical = 8.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(CaloriePillShape)
                             .clickable {
                                 val remoteInputs = listOf(
                                     RemoteInput.Builder(KEY_FOOD_CALORIES)
@@ -231,14 +214,14 @@ fun QuickAddScreen(
                 }
             }
 
-            item {
+            item(key = "meals", contentType = "meals") {
                 MealSelectorGrid(
                     selectedMeal = selectedMeal,
                     onMealSelected = { selectedMeal = it }
                 )
             }
 
-            item {
+            item(key = "save_toggle", contentType = "toggle") {
                 ToggleChip(
                     modifier = Modifier.fillMaxWidth(),
                     checked = saveToMyFoods,
@@ -262,7 +245,7 @@ fun QuickAddScreen(
                 )
             }
 
-            item {
+            item(key = "confirm", contentType = "chip") {
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = canSave,
@@ -278,7 +261,7 @@ fun QuickAddScreen(
                     },
                     icon = {
                         Icon(
-                            imageVector = Icons.Default.Check,
+                            painter = painterResource(R.drawable.ic_wear_check),
                             contentDescription = "Log food",
                             modifier = Modifier.size(ChipDefaults.IconSize)
                         )
@@ -302,7 +285,7 @@ private fun CalorieDeltaPill(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(CaloriePillShape)
             .background(WatchPalette.SurfaceElevated)
             .clickable(onClick = onClick)
             .padding(vertical = 6.dp),

@@ -21,15 +21,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -42,10 +41,12 @@ import androidx.wear.compose.material.Text
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import com.ivoxavier.kaltracker.wear.R
 import com.ivoxavier.kaltracker.wear.ui.screens.HomeScreen
 import com.ivoxavier.kaltracker.wear.ui.screens.LogSavedFoodScreen
 import com.ivoxavier.kaltracker.wear.ui.screens.QuickAddScreen
 import com.ivoxavier.kaltracker.wear.ui.screens.SavedFoodsScreen
+import kotlinx.coroutines.flow.StateFlow
 
 object WatchRoutes {
     const val HOME = "home"
@@ -62,7 +63,6 @@ fun KalTrackerWatchApp(
     requestedRoute: String?,
     onRouteConsumed: () -> Unit
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberSwipeDismissableNavController()
 
     LaunchedEffect(requestedRoute) {
@@ -81,24 +81,26 @@ fun KalTrackerWatchApp(
             startDestination = WatchRoutes.HOME
         ) {
             composable(WatchRoutes.HOME) {
+                val homeState by viewModel.homeState.collectAsStateWithLifecycle()
                 HomeScreen(
-                    uiState = uiState,
+                    uiState = homeState,
                     onOpenSavedFoods = { navController.navigate(WatchRoutes.SAVED_FOODS) },
                     onOpenQuickAdd = { navController.navigate(WatchRoutes.QUICK_ADD) },
                     onAddWater = { viewModel.logWaterCup() },
-                    onRequestSync = { viewModel.refreshAndSync() }
+                    onRequestSync = { viewModel.refreshAndSync(force = true) }
                 )
             }
 
             composable(WatchRoutes.SAVED_FOODS) {
+                val savedFoodsState by viewModel.savedFoodsState.collectAsStateWithLifecycle()
                 SavedFoodsScreen(
-                    foods = uiState.savedFoods,
-                    isSyncing = uiState.isSyncing,
-                    onFoodSelected = { food ->
-                        navController.navigate(WatchRoutes.logSavedFood(food.id))
+                    foods = savedFoodsState.foods,
+                    isSyncing = savedFoodsState.isSyncing,
+                    onFoodSelected = { foodId ->
+                        navController.navigate(WatchRoutes.logSavedFood(foodId))
                     },
                     onOpenQuickAdd = { navController.navigate(WatchRoutes.QUICK_ADD) },
-                    onRequestSync = { viewModel.refreshAndSync() }
+                    onRequestSync = { viewModel.refreshAndSync(force = true) }
                 )
             }
 
@@ -107,7 +109,7 @@ fun KalTrackerWatchApp(
                 arguments = listOf(navArgument("foodId") { type = NavType.IntType })
             ) { backStackEntry ->
                 val foodId = backStackEntry.arguments?.getInt("foodId") ?: 0
-                val food = viewModel.findFoodById(foodId)
+                val food = remember(foodId) { viewModel.findFoodById(foodId) }
                 if (food != null) {
                     LogSavedFoodScreen(
                         food = food,
@@ -133,45 +135,53 @@ fun KalTrackerWatchApp(
             }
         }
 
-        AnimatedVisibility(
-            visible = uiState.confirmationMessage != null,
-            enter = fadeIn(),
-            exit = fadeOut()
+        ConfirmationOverlay(confirmationMessageFlow = viewModel.confirmationMessage)
+    }
+}
+
+@Composable
+private fun ConfirmationOverlay(
+    confirmationMessageFlow: StateFlow<String?>
+) {
+    val confirmationMessage by confirmationMessageFlow.collectAsStateWithLifecycle()
+
+    AnimatedVisibility(
+        visible = confirmationMessage != null,
+        enter = fadeIn(),
+        exit = fadeOut()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.88f))
+                .padding(20.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.88f))
-                    .padding(20.dp),
-                contentAlignment = Alignment.Center
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(WatchPalette.Emerald, CircleShape),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(WatchPalette.Emerald),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = "Logged",
-                            tint = Color.Black,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = uiState.confirmationMessage.orEmpty(),
-                        style = MaterialTheme.typography.title3,
-                        fontWeight = FontWeight.SemiBold,
-                        color = WatchPalette.TextPrimary,
-                        textAlign = TextAlign.Center
+                    Icon(
+                        painter = painterResource(R.drawable.ic_wear_check),
+                        contentDescription = "Logged",
+                        tint = Color.Black,
+                        modifier = Modifier.size(28.dp)
                     )
                 }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = confirmationMessage.orEmpty(),
+                    style = MaterialTheme.typography.title3,
+                    fontWeight = FontWeight.SemiBold,
+                    color = WatchPalette.TextPrimary,
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }

@@ -9,29 +9,55 @@
 package com.ivoxavier.kaltracker.wear.ui
 
 import android.app.Application
+import android.os.SystemClock
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivoxavier.kaltracker.wear.data.WatchSyncRepository
 import com.ivoxavier.kaltracker.wearsync.WearDailySummary
 import com.ivoxavier.kaltracker.wearsync.WearUserFood
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Locale
 import kotlin.math.round
 import kotlin.math.roundToInt
 
-data class WatchUiState(
+@Immutable
+data class SavedFoodUiItem(
+    val id: Int,
+    val name: String,
+    val searchKey: String,
+    val caloriesText: String,
+    val gradeText: String,
+    val gradeColor: Color,
+    val food: WearUserFood
+)
+
+@Immutable
+data class WatchHomeUiState(
     val summary: WearDailySummary = WearDailySummary(),
-    val savedFoods: List<WearUserFood> = emptyList(),
+    val savedFoodsCount: Int = 0,
     val pendingCount: Int = 0,
     val hasSyncedOnce: Boolean = false,
     val isPhoneConnected: Boolean = false,
-    val isSyncing: Boolean = false,
-    val confirmationMessage: String? = null
+    val isSyncing: Boolean = false
+)
+
+@Immutable
+data class WatchSavedFoodsUiState(
+    val foods: List<SavedFoodUiItem> = emptyList(),
+    val isSyncing: Boolean = false
 )
 
 class WatchViewModel(application: Application) : AndroidViewModel(application) {
@@ -40,38 +66,108 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     private val _isPhoneConnected = MutableStateFlow(false)
     private val _isSyncing = MutableStateFlow(false)
     private val _confirmationMessage = MutableStateFlow<String?>(null)
+    val confirmationMessage: StateFlow<String?> = _confirmationMessage.asStateFlow()
 
-    val uiState: StateFlow<WatchUiState> = combine(
-        repository.store.state,
-        _isPhoneConnected,
-        _isSyncing,
-        _confirmationMessage
-    ) { cached, connected, syncing, confirmation ->
-        WatchUiState(
-            summary = cached.effectiveSummary(),
-            savedFoods = cached.effectiveSavedFoods(),
-            pendingCount = cached.pendingCount,
-            hasSyncedOnce = cached.serverSummary != null || cached.savedFoods.isNotEmpty(),
-            isPhoneConnected = connected,
-            isSyncing = syncing,
-            confirmationMessage = confirmation
+    @Volatile
+    private var lastSyncStartedElapsedMs: Long = 0L
+
+    private val derivedSavedFoods: StateFlow<List<SavedFoodUiItem>> = repository.store.state
+        .distinctUntilChanged { old, new ->
+            old.savedFoods == new.savedFoods && old.pendingIngestions == new.pendingIngestions
+        }
+        .map { cached ->
+            cached.effectiveSavedFoods().map { food ->
+                val grade = food.nutriscore.trim()
+                SavedFoodUiItem(
+                    id = food.id,
+                    name = food.name,
+                    searchKey = food.name.lowercase(Locale.getDefault()),
+                    caloriesText = "${food.calories} kcal",
+                    gradeText = grade.uppercase(Locale.US).take(1).ifEmpty { "?" },
+                    gradeColor = WatchPalette.nutriscoreColor(grade),
+                    food = food
+                )
+            }
+        }
+        .flowOn(Dispatchers.Default)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = emptyList()
         )
-    }.stateIn(
+
+    private val derivedSummary: StateFlow<Pair<WearDailySummary, Triple<Int, Int, Boolean>>> =
+        repository.store.state
+            .map { cached ->
+                Triple(
+                    cached.effectiveSummary(),
+                    cached.pendingCount,
+                    cached.serverSummary != null || cached.savedFoods.isNotEmpty()
+                )
+            }
+            .distinctUntilChanged()
+            .combine(derivedSavedFoods.map { it.size }.distinctUntilChanged()) { (summary, pendingCount, hasSyncedOnce), foodsCount ->
+                summary to Triple(foodsCount, pendingCount, hasSyncedOnce)
+            }
+            .flowOn(Dispatchers.Default)
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.Eagerly,
+                initialValue = repository.store.state.value.let { cached ->
+                    cached.effectiveSummary() to Triple(
+                        cached.savedFoods.size,
+                        cached.pendingCount,
+                        cached.serverSummary != null || cached.savedFoods.isNotEmpty()
+                    )
+                }
+            )
+
+    val homeState: StateFlow<WatchHomeUiState> = combine(
+        derivedSummary,
+        _isPhoneConnected,
+        _isSyncing
+    ) { (summary, meta), connected, syncing ->
+        WatchHomeUiState(
+            summary = summary,
+            savedFoodsCount = meta.first,
+            pendingCount = meta.second,
+            hasSyncedOnce = meta.third,
+            isPhoneConnected = connected,
+            isSyncing = syncing
+        )
+    }.distinctUntilChanged().stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = WatchUiState(
-            summary = repository.store.state.value.effectiveSummary(),
-            savedFoods = repository.store.state.value.effectiveSavedFoods(),
-            pendingCount = repository.store.state.value.pendingCount,
-            hasSyncedOnce = repository.store.state.value.serverSummary != null
+        initialValue = WatchHomeUiState(
+            summary = derivedSummary.value.first,
+            savedFoodsCount = derivedSummary.value.second.first,
+            pendingCount = derivedSummary.value.second.second,
+            hasSyncedOnce = derivedSummary.value.second.third
         )
     )
 
-    init {
-        refreshAndSync()
-    }
+    val savedFoodsState: StateFlow<WatchSavedFoodsUiState> = combine(
+        derivedSavedFoods,
+        _isSyncing
+    ) { foods, syncing ->
+        WatchSavedFoodsUiState(
+            foods = foods,
+            isSyncing = syncing
+        )
+    }.distinctUntilChanged().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = WatchSavedFoodsUiState(foods = derivedSavedFoods.value)
+    )
 
-    fun refreshAndSync() {
+    fun refreshAndSync(force: Boolean = false) {
+        val now = SystemClock.elapsedRealtime()
+        if (_isSyncing.value) return
+        if (!force && lastSyncStartedElapsedMs != 0L && (now - lastSyncStartedElapsedMs) < SYNC_COOLDOWN_MS) {
+            return
+        }
+        lastSyncStartedElapsedMs = now
+
         viewModelScope.launch {
             _isSyncing.value = true
             try {
@@ -88,7 +184,8 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun findFoodById(foodId: Int): WearUserFood? {
-        return uiState.value.savedFoods.firstOrNull { it.id == foodId }
+        return derivedSavedFoods.value.firstOrNull { it.id == foodId }?.food
+            ?: repository.store.state.value.effectiveSavedFoods().firstOrNull { it.id == foodId }
     }
 
     fun logSavedFood(
@@ -172,5 +269,9 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
                 _confirmationMessage.value = null
             }
         }
+    }
+
+    companion object {
+        private const val SYNC_COOLDOWN_MS = 2500L
     }
 }
