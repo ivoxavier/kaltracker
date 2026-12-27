@@ -8,22 +8,19 @@
 
 package com.ivoxavier.kaltracker.wear.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -36,38 +33,32 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.wear.compose.foundation.lazy.AutoCenteringParams
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
-import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.PositionIndicator
-import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
-import androidx.wear.compose.material.Vignette
-import androidx.wear.compose.material.VignettePosition
-import androidx.wear.compose.material.scrollAway
+import com.ivoxavier.kaltracker.wear.R
 import com.ivoxavier.kaltracker.wear.ui.WatchPalette
 import com.ivoxavier.kaltracker.wearsync.WearMealTypes
 import com.ivoxavier.kaltracker.wearsync.WearUserFood
 import java.util.Locale
 import kotlin.math.roundToInt
 
+private val MealPillShape = RoundedCornerShape(14.dp)
+
 @Composable
 fun LogSavedFoodScreen(
     food: WearUserFood,
     onConfirm: (portions: Double, mealType: Int) -> Unit
 ) {
-    val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    val listState = rememberLazyListState()
     val haptic = LocalHapticFeedback.current
 
     var portions by remember { mutableDoubleStateOf(1.0) }
@@ -80,20 +71,12 @@ fun LogSavedFoodScreen(
         String.format(Locale.US, "%.1f×", portions)
     }
 
-    Scaffold(
-        timeText = { TimeText(modifier = Modifier.scrollAway(listState)) },
-        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
-        positionIndicator = { PositionIndicator(scalingLazyListState = listState) }
-    ) {
-        ScalingLazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = listState,
-            autoCentering = AutoCenteringParams(itemIndex = 0),
-            rotaryScrollableBehavior = RotaryScrollableDefaults.behavior(scrollableState = listState),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+    WatchScreenScaffold(listState = listState) {
+        WatchLazyColumn(
+            listState = listState,
+            verticalSpacing = 8.dp
         ) {
-            item {
+            item(key = "title", contentType = "title") {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.padding(horizontal = 8.dp)
@@ -116,14 +99,14 @@ fun LogSavedFoodScreen(
                 }
             }
 
-            item {
+            item(key = "portions", contentType = "portions") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     StepCircleButton(
-                        icon = Icons.Default.Remove,
+                        iconRes = R.drawable.ic_wear_remove,
                         contentDescription = "Decrease portion",
                         enabled = portions > 0.5,
                         onClick = { portions = (portions - 0.5).coerceAtLeast(0.5) }
@@ -142,7 +125,7 @@ fun LogSavedFoodScreen(
                         )
                     }
                     StepCircleButton(
-                        icon = Icons.Default.Add,
+                        iconRes = R.drawable.ic_tile_add,
                         contentDescription = "Increase portion",
                         enabled = portions < 6.0,
                         onClick = { portions = (portions + 0.5).coerceAtMost(6.0) }
@@ -150,14 +133,14 @@ fun LogSavedFoodScreen(
                 }
             }
 
-            item {
+            item(key = "meals", contentType = "meals") {
                 MealSelectorGrid(
                     selectedMeal = selectedMeal,
                     onMealSelected = { selectedMeal = it }
                 )
             }
 
-            item {
+            item(key = "confirm", contentType = "confirm") {
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
@@ -174,7 +157,7 @@ fun LogSavedFoodScreen(
                     },
                     icon = {
                         Icon(
-                            imageVector = Icons.Default.Check,
+                            painter = painterResource(R.drawable.ic_wear_check),
                             contentDescription = "Log food",
                             modifier = Modifier.size(ChipDefaults.IconSize)
                         )
@@ -192,7 +175,7 @@ fun LogSavedFoodScreen(
 
 @Composable
 internal fun StepCircleButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    @DrawableRes iconRes: Int,
     contentDescription: String,
     enabled: Boolean = true,
     onClick: () -> Unit
@@ -208,7 +191,7 @@ internal fun StepCircleButton(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = icon,
+            painter = painterResource(iconRes),
             contentDescription = contentDescription,
             tint = if (enabled) WatchPalette.TextPrimary else WatchPalette.TextSecondary.copy(alpha = 0.4f),
             modifier = Modifier.size(18.dp)
@@ -271,7 +254,7 @@ private fun MealPill(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(MealPillShape)
             .background(if (selected) WatchPalette.Emerald else WatchPalette.Surface)
             .clickable(onClick = onClick)
             .padding(vertical = 7.dp, horizontal = 4.dp),

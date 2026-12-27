@@ -13,18 +13,19 @@ import android.app.RemoteInput
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Sync
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,44 +35,37 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.wear.compose.foundation.lazy.AutoCenteringParams
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
-import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
-import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.CompactChip
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.ListHeader
 import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.PositionIndicator
-import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
-import androidx.wear.compose.material.Vignette
-import androidx.wear.compose.material.VignettePosition
-import androidx.wear.compose.material.scrollAway
 import androidx.wear.input.RemoteInputIntentHelper
+import com.ivoxavier.kaltracker.wear.R
+import com.ivoxavier.kaltracker.wear.ui.SavedFoodUiItem
 import com.ivoxavier.kaltracker.wear.ui.WatchPalette
-import com.ivoxavier.kaltracker.wearsync.WearUserFood
+import java.util.Locale
 
 private const val KEY_SEARCH_QUERY = "search_food_query"
+private val FoodRowShape = RoundedCornerShape(26.dp)
 
 @Composable
 fun SavedFoodsScreen(
-    foods: List<WearUserFood>,
+    foods: List<SavedFoodUiItem>,
     isSyncing: Boolean,
-    onFoodSelected: (WearUserFood) -> Unit,
+    onFoodSelected: (foodId: Int) -> Unit,
     onOpenQuickAdd: () -> Unit,
     onRequestSync: () -> Unit
 ) {
-    val listState = rememberScalingLazyListState()
+    val listState = rememberLazyListState()
     var searchQuery by remember { mutableStateOf("") }
 
     val searchLauncher = rememberLauncherForActivityResult(
@@ -91,24 +85,17 @@ fun SavedFoodsScreen(
         if (searchQuery.isBlank()) {
             foods
         } else {
-            foods.filter { it.name.contains(searchQuery, ignoreCase = true) }
+            val query = searchQuery.lowercase(Locale.getDefault())
+            foods.filter { it.searchKey.contains(query) }
         }
     }
 
-    Scaffold(
-        timeText = { TimeText(modifier = Modifier.scrollAway(listState)) },
-        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
-        positionIndicator = { PositionIndicator(scalingLazyListState = listState) }
-    ) {
-        ScalingLazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = listState,
-            autoCentering = AutoCenteringParams(itemIndex = 0),
-            rotaryScrollableBehavior = RotaryScrollableDefaults.behavior(scrollableState = listState),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+    WatchScreenScaffold(listState = listState) {
+        WatchLazyColumn(
+            listState = listState,
+            verticalSpacing = 6.dp
         ) {
-            item {
+            item(key = "header", contentType = "header") {
                 ListHeader {
                     Text(
                         text = "My Foods",
@@ -119,7 +106,7 @@ fun SavedFoodsScreen(
             }
 
             if (foods.isNotEmpty()) {
-                item {
+                item(key = "search", contentType = "search") {
                     if (searchQuery.isBlank()) {
                         CompactChip(
                             onClick = {
@@ -135,7 +122,7 @@ fun SavedFoodsScreen(
                             label = { Text("Search") },
                             icon = {
                                 Icon(
-                                    imageVector = Icons.Default.Search,
+                                    painter = painterResource(R.drawable.ic_wear_search),
                                     contentDescription = "Search foods",
                                     modifier = Modifier.size(ChipDefaults.SmallIconSize)
                                 )
@@ -157,7 +144,7 @@ fun SavedFoodsScreen(
                             },
                             icon = {
                                 Icon(
-                                    imageVector = Icons.Default.Close,
+                                    painter = painterResource(R.drawable.ic_wear_close),
                                     contentDescription = "Clear search",
                                     modifier = Modifier.size(ChipDefaults.SmallIconSize)
                                 )
@@ -173,7 +160,7 @@ fun SavedFoodsScreen(
             }
 
             if (filteredFoods.isEmpty()) {
-                item {
+                item(key = "empty_message", contentType = "empty_message") {
                     Text(
                         text = if (foods.isEmpty()) {
                             "No foods synced yet.\nOpen KalTracker on your phone or use Quick Add."
@@ -186,13 +173,13 @@ fun SavedFoodsScreen(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
                 }
-                item {
+                item(key = "sync_now", contentType = "empty_action") {
                     CompactChip(
                         onClick = onRequestSync,
                         label = { Text(if (isSyncing) "Syncing..." else "Sync now") },
                         icon = {
                             Icon(
-                                imageVector = Icons.Default.Sync,
+                                painter = painterResource(R.drawable.ic_wear_sync),
                                 contentDescription = "Sync",
                                 modifier = Modifier.size(ChipDefaults.SmallIconSize)
                             )
@@ -203,13 +190,13 @@ fun SavedFoodsScreen(
                         )
                     )
                 }
-                item {
+                item(key = "quick_add", contentType = "empty_action") {
                     CompactChip(
                         onClick = onOpenQuickAdd,
                         label = { Text("Quick Add") },
                         icon = {
                             Icon(
-                                imageVector = Icons.Default.AddCircle,
+                                painter = painterResource(R.drawable.ic_wear_add_circle),
                                 contentDescription = "Quick Add",
                                 modifier = Modifier.size(ChipDefaults.SmallIconSize)
                             )
@@ -221,48 +208,65 @@ fun SavedFoodsScreen(
                     )
                 }
             } else {
-                items(filteredFoods, key = { "${it.id}_${it.name}" }) { food ->
-                    Chip(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { onFoodSelected(food) },
-                        label = {
-                            Text(
-                                text = food.name,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        secondaryLabel = {
-                            Text(
-                                text = "${food.calories} kcal",
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        icon = {
-                            Box(
-                                modifier = Modifier
-                                    .size(22.dp)
-                                    .clip(CircleShape)
-                                    .background(WatchPalette.nutriscoreColor(food.nutriscore)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = food.nutriscore.uppercase().take(1),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                            }
-                        },
-                        colors = ChipDefaults.secondaryChipColors(
-                            backgroundColor = WatchPalette.Surface,
-                            contentColor = WatchPalette.TextPrimary,
-                            secondaryContentColor = WatchPalette.TextSecondary
-                        )
+                items(
+                    items = filteredFoods,
+                    key = { it.id },
+                    contentType = { "food_row" }
+                ) { item ->
+                    SavedFoodRow(
+                        item = item,
+                        onClick = { onFoodSelected(item.id) }
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SavedFoodRow(
+    item: SavedFoodUiItem,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clip(FoodRowShape)
+            .background(WatchPalette.Surface)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .background(item.gradeColor, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = item.gradeText,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.name,
+                style = MaterialTheme.typography.button,
+                color = WatchPalette.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = item.caloriesText,
+                style = MaterialTheme.typography.caption2,
+                color = WatchPalette.TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
